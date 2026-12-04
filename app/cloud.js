@@ -32,7 +32,8 @@ function sbEnter(p,fresh){S.nm=esc(p.name||"");S.ph=p.phone||"";S.onb=false;S.cl
  else{setRole("client");if(fresh)S.msg="👋 Xush kelibsiz, "+S.nm+"!"}
  render()}
 function sbSession(d,prof){sbSave({at:d.access_token,rt:d.refresh_token,exp:Date.now()+(d.expires_in||3600)*1000,uid:d.user.id,prof:prof})}
-function sbReg(){if(S.obusy)return;var nm=(S.onm||"").trim(),em=(S.oem||"").trim().toLowerCase(),pw=S.opw||"",d=(S.oph||"").replace(/[^0-9]/g,"");
+function sbRd(){["onm","oph","oem","opw"].forEach(function(k){var e=document.getElementById(k);if(e)S[k]=e.value})}
+function sbReg(){if(S.obusy)return;sbRd();var nm=(S.onm||"").trim(),em=(S.oem||"").trim().toLowerCase(),pw=S.opw||"",d=(S.oph||"").replace(/[^0-9]/g,"");
  if(d.indexOf("998")==0&&d.length==12)d=d.slice(3);
  if(nm.length<2){S.oerr="Ismingizni kiriting.";return render()}
  if(d.length!=9){S.oerr="Telefon raqam 9 ta raqamdan iborat boʻlsin (masalan 90 123 45 67).";return render()}
@@ -44,11 +45,11 @@ function sbReg(){if(S.obusy)return;var nm=(S.onm||"").trim(),em=(S.oem||"").trim
   if(!r.ok){S.oerr=sbErr(r);return render()}
   if(r.data&&r.data.access_token){var prof={role:role,name:nm,phone:ph};sbSession(r.data,prof);sbEnter(prof,true)}
   else{S.ostep=3;render()}},function(){S.obusy=false;S.oerr="Internet yoʻq. Ulanishni tekshiring.";render()})}
-function sbLogin(){if(S.obusy)return;var em=(S.oem||"").trim().toLowerCase(),pw=S.opw||"";
+function sbLogin(){if(S.obusy)return;sbRd();var em=(S.oem||"").trim().toLowerCase(),pw=S.opw||"";
  if(!em||!pw){S.oerr="Email va parolni kiriting.";return render()}
  S.obusy=true;S.oerr="";render();
  sbFetch("/auth/v1/token?grant_type=password",{method:"POST",body:{email:em,password:pw}}).then(function(r){
-  if(!r.ok){S.obusy=false;S.oerr=sbErr(r);return render()}
+  if(!r.ok){S.obusy=false;S.oerr=sbErr(r)+(r.status==400?" (kiritilgan email: "+esc(em)+")":"");return render()}
   return sbProfile(r.data.access_token,r.data.user.id).then(function(p){
    var m=r.data.user.user_metadata||{};p=p||{role:m.role,name:m.name,phone:m.phone};
    sbSession(r.data,p);sbEnter(p,true)})},function(){S.obusy=false;S.oerr="Internet yoʻq. Ulanishni tekshiring.";render()})}
