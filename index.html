@@ -1520,7 +1520,7 @@ var SB={url:"https://yzuzeqkeokvlbkmyimyc.supabase.co",key:"sb_publishable_NKn_U
 function sbLoad(){try{SB.ses=JSON.parse(localStorage.getItem("bron_ses")||"null")}catch(e){SB.ses=null}}
 function sbSave(s){SB.ses=s;try{if(s)localStorage.setItem("bron_ses",JSON.stringify(s));else localStorage.removeItem("bron_ses")}catch(e){}}
 function sbFetch(path,o){o=o||{};var h={"apikey":SB.key,"Content-Type":"application/json"};
- if(o.tok)h["Authorization"]="Bearer "+o.tok;
+ if(o.tok)h["Authorization"]="Bearer "+o.tok;if(o.prefer)h["Prefer"]=o.prefer;
  return fetch(SB.url+path,{method:o.method||"GET",headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){
   return r.text().then(function(t){var d=null;try{d=t?JSON.parse(t):null}catch(e){}return{ok:r.ok,status:r.status,data:d}})})}
 function sbErr(r){var d=r&&r.data||{},m=String(d.msg||d.error_description||d.message||""),c=d.error_code||d.code||"";
@@ -1600,6 +1600,45 @@ if(SB.on){
  logout=function(){var s=SB.ses;sbSave(null);S.opw="";S.obusy=false;S.cl="";
   if(s)sbFetch("/auth/v1/logout",{method:"POST",tok:s.at}).catch(function(){});logout0()};
  sbRestore();
+}
+
+/* --- 2-bosqich: joylar bazada saqlanadi (butun joy obyekti venues.data ichida) --- */
+if(SB.on){
+ SB.last={};SB.sync=false;
+ var CAT={Kompyuter:"computer",PlayStation:"ps",Bilyard:"billiard",Tennis:"tennis",Futbol:"football"};
+ function sbCat(it){return it.kind=="rest"?"restaurant":it.kind=="sauna"?"sauna":(CAT[it.t]||"computer")}
+ function sbBundle(it){return JSON.stringify({it:it,ow:S.ow[it.id]||null,zp:(typeof ZP!="undefined"&&ZP[it.id])||null},function(k,v){return k=="db"?undefined:v})}
+ function sbOwn(){return S.own.filter(function(m){return !m.demo&&m.k&&mineItem(m)})}
+ function sbRekey(it,nid){var o=it.id;if(o==nid)return;S.own.forEach(function(m){if(m.id==o&&m.k==(it.kind?"v":"z"))m.id=nid});
+  if(S.ow[o]){S.ow[nid]=S.ow[o];delete S.ow[o]}if(typeof ZP!="undefined"&&ZP[o]){ZP[nid]=ZP[o];delete ZP[o]}
+  ["vo","zs","sel","vsel"].forEach(function(k){if(S[k]==o)S[k]=nid});it.id=nid}
+ /* hamma joylarni yuklaydi; oʻzinikilarini S.own ga qoʻshadi */
+ function sbLoadVenues(quiet){return sbFetch("/rest/v1/venues?select=id,owner_id,data&active=eq.true&order=id").then(function(r){
+  if(!r.ok||!Array.isArray(r.data))return;var uid=SB.ses&&SB.ses.uid,seen={},ch=0,mine=[];
+  r.data.forEach(function(row){var b=row.data;if(!b||!b.it)return;seen[row.id]=1;
+   var ex=Z.concat(V).filter(function(x){return x.db==row.id})[0];
+   if(!ex){var it=b.it;it.db=row.id;it.id=1000+row.id;(it.kind?V:Z).push(it);if(b.ow)S.ow[it.id]=b.ow;if(b.zp&&typeof ZP!="undefined")ZP[it.id]=b.zp;SB.last[it.id]=sbBundle(it);ex=it;ch++}
+   else if(row.owner_id!=uid){var nb=JSON.stringify({it:Object.assign({},b.it,{id:ex.id}),ow:b.ow||null,zp:b.zp||null});if(nb!=sbBundle(ex)){var keep=ex.id;Object.keys(ex).forEach(function(k){delete ex[k]});Object.assign(ex,b.it);ex.db=row.id;ex.id=keep;if(b.ow)S.ow[keep]=b.ow;SB.last[keep]=sbBundle(ex);ch++}}
+   if(row.owner_id==uid)mine.push({k:ex.kind?"v":"z",id:ex.id})});
+  [Z,V].forEach(function(a){for(var i=a.length-1;i>=0;i--)if(a[i].db&&!seen[a[i].db]){ch++;a.splice(i,1)}});
+  var local=S.own.filter(function(m){var it=mineItem(m);return it&&!it.db&&!m.demo});
+  S.own=mine.concat(local);
+  if(!quiet||ch)render()})}
+ /* yangi yoki oʻzgargan joylarni bazaga yozadi */
+ function sbPush(){if(SB.sync||!SB.ses||S.onb||S.role!="owner")return;SB.sync=true;
+  sbToken().then(function(tok){if(!tok)return;var jobs=[];
+   sbOwn().forEach(function(m){var it=mineItem(m),str=sbBundle(it);if(str.length>900000)return;
+    var row={name:String(it.n||"").slice(0,120),city:it.g||"",address:it.addr||"",phone:it.ph||"",data:JSON.parse(str)};
+    if(!it.db){jobs.push(sbFetch("/rest/v1/venues",{method:"POST",tok:tok,prefer:"return=representation",body:Object.assign({owner_id:SB.ses.uid,cat:sbCat(it)},row)}).then(function(r){
+      if(r.ok&&r.data&&r.data[0]){it.db=r.data[0].id;sbRekey(it,1000+it.db);SB.last[it.id]=sbBundle(it)}}))}
+    else if(SB.last[it.id]!=str){SB.last[it.id]=str;jobs.push(sbFetch("/rest/v1/venues?id=eq."+it.db,{method:"PATCH",tok:tok,prefer:"return=minimal",body:row}).then(function(r){if(!r.ok)SB.last[it.id]=""}))}});
+   return Promise.all(jobs)}).catch(function(){}).then(function(){SB.sync=false})}
+ setInterval(sbPush,3000);
+ /* namuna joylar oʻrniga oʻz joylari */
+ var setRole0=setRole;setRole=function(r){setRole0(r);S.own=S.own.filter(function(m){return !m.demo&&mineItem(m)});if(SB.ses)sbLoadVenues(true)};
+ var logout1=logout;logout=function(){S.own=[];logout1()};
+ sbLoad();sbLoadVenues(true);
+ document.addEventListener("visibilitychange",function(){if(!document.hidden&&SB.ses&&!S.onb&&S.view=="home"&&!S.sel&&!S.vsel)sbLoadVenues(true)});
 }
 
 function rt(i,s){S.B[i].rated=1;S.msg="Bahoingiz uchun rahmat: "+s+"★";render()}
