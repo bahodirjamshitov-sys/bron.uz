@@ -1,1 +1,1 @@
-# bron.uz
+# bron-uz
