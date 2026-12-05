@@ -167,7 +167,7 @@ drop policy if exists p_sel on public.profiles;
 create policy p_sel on public.profiles for select to authenticated using (id=auth.uid());
 drop policy if exists p_upd on public.profiles;
 create policy p_upd on public.profiles for update to authenticated
-  using (id=auth.uid()) with check (id=auth.uid() and role=(select role from public.profiles where id=auth.uid()));
+  using (id=auth.uid()) with check (id=auth.uid() and role in ('client','owner'));
 
 -- venues/units/menu: hamma ko'radi, egasi boshqaradi
 drop policy if exists v_sel on public.venues;
