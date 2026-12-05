@@ -1516,7 +1516,7 @@ document.getElementById("app").innerHTML=h}
 head=(function(p){return function(){var cn=S.cn;if(S.role=="owner")S.cn=[];try{return p.apply(this,arguments)}finally{S.cn=cn}}})(head);
 /* ===== v31: Interyer muharriri — xizmat koʻrsatuvchi zalni oʻzi chizadi (restoran, sauna) ===== */
 var PW=20;/* 1 m = 20 px */
-var DEC={door:{n:"Kirish",ic:"🚪",w:64,h:8,c:"#64748b"},bar:{n:"Bar",ic:"🍸",w:140,h:18,c:"#a78b6b",lt:1},wc:{n:"Hojatxona",ic:"🚻",w:56,h:30},cash:{n:"Kassa",ic:"💳",w:66,h:30,c:"#8b7355",lt:1},tv:{n:"TV",ic:"📺",w:52,h:10,c:"#1f2937",lt:1},win:{n:"Deraza",ic:"🪟",w:70,h:6,c:"#7dd3fc"},kitchen:{n:"Oshxona",ic:"🍳",w:84,h:50},wall:{n:"Devor",ic:"▬",w:120,h:6,c:"#64748b"},col:{n:"Ustun",ic:"⬤",w:14,h:14,c:"#94a3b8"},stage:{n:"Sahna",ic:"🎤",w:120,h:50,c:"#8b7bd8",lt:1},dush:{n:"Dush",ic:"🚿",w:44,h:34},lounge:{n:"Dam olish",ic:"🛋",w:90,h:50},text:{n:"Yozuv",ic:"🔤",w:90,h:16}};
+var DEC={door:{n:"Kirish",ic:"🚪",w:64,h:8,c:"#64748b"},bar:{n:"Bar",ic:"🍸",w:140,h:18,c:"#a78b6b",lt:1},wc:{n:"Hojatxona",ic:"🚻",w:80,h:56},cash:{n:"Kassa",ic:"💳",w:66,h:30,c:"#8b7355",lt:1},tv:{n:"TV",ic:"📺",w:52,h:10,c:"#1f2937",lt:1},win:{n:"Deraza",ic:"🪟",w:70,h:6,c:"#7dd3fc"},kitchen:{n:"Oshxona",ic:"🍳",w:84,h:50},wall:{n:"Devor",ic:"▬",w:120,h:6,c:"#64748b"},col:{n:"Ustun",ic:"⬤",w:14,h:14,c:"#94a3b8"},stage:{n:"Sahna",ic:"🎤",w:120,h:50,c:"#8b7bd8",lt:1},dush:{n:"Dush",ic:"🚿",w:44,h:34},lounge:{n:"Dam olish",ic:"🛋",w:90,h:50},text:{n:"Yozuv",ic:"🔤",w:90,h:16}};
 var DECSET={rest:["door","win","bar","tv","cash","wc","kitchen","stage","wall","col","text"],sauna:["door","win","wc","dush","cash","lounge","wall","col","text"]};
 var CAPS=[2,4,6,8,10,12,14];
 function trad(c){return Math.round(10+c*1.9)}
@@ -1527,7 +1527,8 @@ function ubox(u){var s=ushape(u);if(s=="round"){var r=trad(u.cap)+14;return{x:u.
 function ucen(u){return ushape(u)=="box"?{x:u.x+(u.w||100)/2,y:u.y+(u.h||70)/2}:{x:u.x,y:u.y}}
 function hit(a,b,m){m=m||0;return a.x<b.x+b.w+m&&b.x<a.x+a.w+m&&a.y<b.y+b.h+m&&b.y<a.y+a.h+m}
 /* boʻsh joy topish */
-function findSpot(v,w,h,self){var p=v.plan,bs=[];p.objs.forEach(function(o){if(o.t!="text"&&o.t!="wall"&&o.t!="win"&&o.t!="door")bs.push({x:o.x,y:o.y,w:o.w,h:o.h})});
+function solid(o){return !!({bar:1,wc:1,cash:1,kitchen:1,stage:1,dush:1,lounge:1,col:1,tv:1,door:1})[o.t]}
+function findSpot(v,w,h,self){var p=v.plan,bs=[];p.objs.forEach(function(o){if(solid(o))bs.push({x:o.x,y:o.y,w:o.w,h:o.h})});
  v.units.forEach(function(u){if(u!==self)bs.push(ubox(u))});
  for(var y=40;y<=p.h-h-6;y+=10)for(var x=10;x<=p.w-w-6;x+=10){var c={x:x,y:y,w:w,h:h};if(!bs.some(function(b){return hit(c,b,4)}))return[x,y]}
  return[Math.max(0,(p.w-w)/2),Math.max(0,(p.h-h)/2)]}
@@ -1535,8 +1536,8 @@ function placeUnit(v,u){var b=ubox(u),s=findSpot(v,b.w,b.h,u);if(ushape(u)=="box
 function dDef(t,x,y,w,h,lb){var d=DEC[t];return{t:t,x:x,y:y,w:w||d.w,h:h||d.h,lb:lb||""}}
 /* standart bezaklar */
 function defDecor(v){var W=v.plan.w,H=v.plan.h,o=[];
- if(v.kind=="rest"){o.push(dDef("bar",24,24),dDef("tv",W-190,22),dDef("kitchen",W-110,24,90,50),dDef("win",1,Math.round(H*.25),6,Math.round(H*.25)),dDef("win",1,Math.round(H*.6),6,Math.round(H*.25)),dDef("door",Math.round(W/2-32),H-10),dDef("wc",14,H-44),dDef("cash",W-84,H-44))}
- else{o.push(dDef("door",Math.round(W/2-32),H-10),dDef("wc",14,H-44),dDef("dush",70,H-44),dDef("cash",W-84,H-44),dDef("lounge",W-120,24,100,60))}
+ if(v.kind=="rest"){o.push(dDef("bar",24,24),dDef("tv",W-190,22),dDef("kitchen",W-110,24,90,50),dDef("win",1,Math.round(H*.25),6,Math.round(H*.25)),dDef("win",1,Math.round(H*.6),6,Math.round(H*.25)),dDef("door",Math.round(W/2-32),H-10),dDef("wc",14,H-66),dDef("cash",W-84,H-44))}
+ else{o.push(dDef("door",Math.round(W/2-32),H-10),dDef("wc",14,H-66),dDef("dush",104,H-44),dDef("cash",W-84,H-44),dDef("lounge",W-120,24,100,60))}
  v.plan.objs=o}
 /* mavjud joylashuvdan reja yasaydi */
 function ensurePlan(v,fresh){if(v.plan)return v.plan;
@@ -1548,14 +1549,15 @@ function arrange(v){var p=v.plan,tb=v.units.filter(function(u){return u.k=="stol
  tb.forEach(function(u){var b=ubox(u);if(x+b.w>areaW){x=14;y+=rowH+4;rowH=0}u.x=x+(u.x-b.x);u.y=y+(u.y-b.y);x+=b.w+4;rowH=Math.max(rowH,b.h)});
  var need=y+rowH+70;
  if(v.kind=="rest"){var cy=90;ot.forEach(function(u){u.w=u.w||120;u.h=u.h||80;u.x=p.w-cabW-4+10;u.y=cy;cy+=u.h+10});need=Math.max(need,cy+60)}
- else{var rx=14;ot.forEach(function(u){u.w=u.w||112;u.h=u.h||96;if(rx+u.w>p.w-10){rx=14}u.x=rx;u.y=60;rx+=u.w+10});need=Math.max(need,60+Math.max.apply(null,ot.map(function(u){return u.h}).concat([96]))+90)}
- if(need>p.h){p.h=Math.ceil(need/10)*10;p.objs.forEach(function(o){if(o.t=="door")o.y=p.h-10;else if(o.t=="wc"||o.t=="cash"||o.t=="dush")o.y=p.h-44})}}
+ else{var rx=14;ot.forEach(function(u){u.w=u.w||112;u.h=u.h||96;if(rx+u.w>p.w-10){rx=14}u.x=rx;u.y=96;rx+=u.w+10});need=Math.max(need,60+Math.max.apply(null,ot.map(function(u){return u.h}).concat([96]))+90)}
+ if(need>p.h){p.h=Math.ceil(need/10)*10;p.objs.forEach(function(o){if(o.t=="door")o.y=p.h-10;else if(o.t=="wc")o.y=p.h-66;else if(o.t=="cash"||o.t=="dush")o.y=p.h-44})}}
 /* teglar: deraza/TV/bar yonida */
 function computeTags(v){var o=v.plan.objs;function near(t,d,u){var c=ucen(u);return o.some(function(q){return q.t==t&&Math.hypot(q.x+q.w/2-c.x,q.y+q.h/2-c.y)<d+Math.max(q.w,q.h)/2})}
  v.units.forEach(function(u){var g=[];if(u.k!="stol"){g.push("alohida","sokin")}else{if(near("win",60,u))g.push("deraza");if(near("tv",110,u))g.push("tv");if(near("bar",90,u))g.push("bar");if(!near("tv",150,u)&&!near("bar",130,u)&&!near("kitchen",110,u)&&!near("door",80,u))g.push("sokin")}u.tg=g})}
 /* ---- chizish ---- */
 function drawObj(o){var d=DEC[o.t]||DEC.text,w=o.w,h=o.h,lb=o.lb?o.lb:d.n,vert=h>w*1.6,s;
  if(o.t=="text")return '<text class="lb" x="'+(o.x+w/2)+'" y="'+(o.y+h/2+4)+'" style="font-size:'+Math.max(8,Math.min(15,h*.75))+'px;font-weight:700">'+esc(lb)+'</text><rect x="'+o.x+'" y="'+o.y+'" width="'+w+'" height="'+h+'" fill="transparent"/>';
+ if(o.t=="wc"){var x=o.x,y=o.y,m=Math.max(10,w/2-9);return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="var(--card)" opacity=".9"/><path d="M'+x+','+y+' h'+m+' M'+(x+w-m)+','+y+' h'+m+' M'+x+','+y+' v'+h+' h'+w+' v-'+h+'" fill="none" stroke="var(--mu)" stroke-width="3" stroke-linejoin="round"/><text class="lb" x="'+(x+w/2)+'" y="'+(y+h/2+2)+'" style="font-size:13px">🚻</text><text class="lb" x="'+(x+w/2)+'" y="'+(y+h/2+15)+'" style="font-size:8.5px;font-weight:700">'+esc(lb)+'</text>'}
  if(o.t=="col")return '<circle cx="'+(o.x+w/2)+'" cy="'+(o.y+h/2)+'" r="'+w/2+'" fill="'+d.c+'"/>';
  s=d.c?'<rect x="'+o.x+'" y="'+o.y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+d.c+'"/>':'<rect x="'+o.x+'" y="'+o.y+'" width="'+w+'" height="'+h+'" rx="4" fill="none" stroke="var(--mu)" stroke-dasharray="3 3"/>';
  if(o.t=="wall"||o.t=="win"||o.t=="door"||(h<14&&!vert))s+=(vert?'<text class="lb" transform="translate('+(o.x+w+9)+','+(o.y+h/2)+') rotate(-90)" style="font-size:8px">'+esc(lb)+'</text>':'<text class="lb" x="'+(o.x+w/2)+'" y="'+(o.y-3)+'" style="font-size:8.5px;font-weight:700">'+esc(lb)+'</text>');
@@ -1585,15 +1587,26 @@ relayout=function(v){if(!v.plan)return relayout2(v);v.units.forEach(function(u){
 function peOpen(){var v=vown();if(!v)return;ensurePlan(v);S.vo=v.id;S.pe={id:v.id,sel:null};S.view="vplan";S.msg="";render();window.scrollTo&&window.scrollTo(0,0)}
 function peV(){return V.find(function(x){return x.id==(S.pe&&S.pe.id)})}
 function peSel(){var v=peV(),s=S.pe&&S.pe.sel;if(!v||!s)return null;return s.k=="o"?v.plan.objs[s.i]:v.units[s.i]}
+/* ustma-ust tushishni oldini olish */
+function peItems(v){var a=[];v.plan.objs.forEach(function(o){if(solid(o))a.push({r:o,k:"o"})});v.units.forEach(function(u){a.push({r:u,k:"u"})});return a}
+function peBox(it){return it.k=="o"?{x:it.r.x,y:it.r.y,w:it.r.w,h:it.r.h}:ubox(it.r)}
+function peNear(p,placed,b){var mx=Math.max(p.w,p.h);for(var r=5;r<=mx;r+=5){var best=null,bd=1e9;
+  for(var dx=-r;dx<=r;dx+=5)for(var dy=-r;dy<=r;dy+=5){if(Math.abs(dx)!=r&&Math.abs(dy)!=r)continue;var nb={x:b.x+dx,y:b.y+dy,w:b.w,h:b.h};
+   if(nb.x<0||nb.y<0||nb.x+nb.w>p.w||nb.y+nb.h>p.h)continue;if(placed.some(function(q){return hit(nb,q,-8)}))continue;var d=dx*dx+dy*dy;if(d<bd){bd=d;best=nb}}
+  if(best)return best}return null}
+function peFix(v,pin,t){t=t||0;var p=v.plan,all=peItems(v),placed=[],bad=0,order=all.filter(function(x){return x.r!==pin}).concat(all.filter(function(x){return x.r===pin}));
+ order.forEach(function(it){var b=peBox(it);if(placed.some(function(q){return hit(b,q,-8)})){var s=peNear(p,placed,b);if(s){it.r.x+=s.x-b.x;it.r.y+=s.y-b.y;b=peBox(it)}else bad++}placed.push(b)});
+ if(bad){if(t<8&&p.h<800){var old=p.h;p.h+=60;p.objs.forEach(function(o){if(o.y+o.h>=old-70)o.y+=60});return peFix(v,pin,t+1)}
+  setTimeout(function(){alert("Zalga hamma narsa sigʻmayapti. Zalni kattalashtiring.")},0)}}
 function peClamp(v){var p=v.plan;p.objs.forEach(function(o){o.x=Math.max(0,Math.min(p.w-o.w,o.x));o.y=Math.max(0,Math.min(p.h-o.h,o.y))});
- v.units.forEach(function(u){var b=ubox(u),dx=0,dy=0;if(b.x<0)dx=-b.x;if(b.y<0)dy=-b.y;if(b.x+b.w>p.w)dx=p.w-b.x-b.w;if(b.y+b.h>p.h)dy=p.h-b.y-b.h;u.x+=dx;u.y+=dy})}
+ v.units.forEach(function(u){var b=ubox(u),dx=0,dy=0;if(b.x<0)dx=-b.x;if(b.y<0)dy=-b.y;if(b.x+b.w>p.w)dx=p.w-b.x-b.w;if(b.y+b.h>p.h)dy=p.h-b.y-b.h;u.x+=dx;u.y+=dy});peFix(v,S.pe&&S.pe.sel?peSel():null)}
 function peSize(k,val){var v=peV(),p=v.plan,m=+val;if(!m)return;if(k=="w")p.w=Math.round(Math.max(8,Math.min(60,m))*PW);else p.h=Math.round(Math.max(6,Math.min(40,m))*PW);peClamp(v);render()}
-function peAddO(t){var v=peV(),d=DEC[t],o=dDef(t,0,0),s=findSpot(v,o.w,o.h);o.x=s[0];o.y=s[1];v.plan.objs.push(o);S.pe.sel={k:"o",i:v.plan.objs.length-1};render()}
+function peAddO(t){var v=peV(),d=DEC[t],o=dDef(t,0,0),s=findSpot(v,o.w,o.h);o.x=s[0];o.y=s[1];v.plan.objs.push(o);S.pe.sel={k:"o",i:v.plan.objs.length-1};peClamp(v);render()}
 function peAddU(k,sh){var v=peV(),u;
  if(k=="stol"){var n=v.units.filter(function(x){return x.k=="stol"}).length;if(n>=40)return alert("40 tadan ortiq stol qoʻshib boʻlmaydi.");u={id:nxtId(v,"T"),k:"stol",cap:4,sh:sh,x:0,y:0,dep:40000};if(sh=="rect")u.r=0}
  else if(v.kind=="rest"){var c=v.units.filter(function(x){return x.k!="stol"}).length;if(c>=10)return alert("10 tadan ortiq kabina qoʻshib boʻlmaydi.");u={id:nxtId(v,"K"),k:"kabina",cap:8,x:0,y:0,w:120,h:80,dep:120000}}
  else{if(v.units.length>=12)return alert("12 tadan ortiq xona qoʻshib boʻlmaydi.");u={id:nxtId(v,"S"),k:"Xona",cap:6,x:0,y:0,w:112,h:96,p:150000}}
- v.units.push(u);placeUnit(v,u);S.pe.sel={k:"u",i:v.units.length-1};render()}
+ v.units.push(u);placeUnit(v,u);S.pe.sel={k:"u",i:v.units.length-1};peClamp(v);render()}
 function peSet(f,val){var v=peV(),o=peSel();if(!o)return;var s=S.pe.sel;
  if(s.k=="o"){if(f=="lb")o.lb=String(val).slice(0,24);else if(f=="w"||f=="h")o[f]=Math.max(f=="w"&&o.t=="col"?8:4,Math.round((+val||1)*PW))}
  else{if(f=="cap"){o.cap=+val;if(o.k=="stol")o.dep=o.cap*10000;else if(o.k=="kabina")o.dep=o.cap*15000}
@@ -1613,7 +1626,8 @@ function peDown(e){var svg=e.currentTarget,g=e.target.closest&&e.target.closest(
  if(!g){if(S.pe.sel){S.pe.sel=null;render()}return}
  var k=g.getAttribute("data-k"),i=+g.getAttribute("data-i"),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var q=pt.matrixTransform(svg.getScreenCTM().inverse());
  S.pe.sel={k:k,i:i};var d={g:g,svg:svg,sx:q.x,sy:q.y,dx:0,dy:0,moved:false};S.pe.drag=d;e.preventDefault();
- function mv(ev){var p2=svg.createSVGPoint();p2.x=ev.clientX;p2.y=ev.clientY;var c=p2.matrixTransform(svg.getScreenCTM().inverse());d.dx=c.x-d.sx;d.dy=c.y-d.sy;if(Math.abs(d.dx)+Math.abs(d.dy)>3)d.moved=true;g.setAttribute("transform","translate("+d.dx+","+d.dy+")")}
+ var v0=peV(),it0={r:k=="o"?v0.plan.objs[i]:v0.units[i],k:k},b0=peBox(it0),oth=peItems(v0).filter(function(x){return x.r!==it0.r}).map(peBox),sol=k=="u"||solid(it0.r);
+ function mv(ev){var p2=svg.createSVGPoint();p2.x=ev.clientX;p2.y=ev.clientY;var c=p2.matrixTransform(svg.getScreenCTM().inverse());d.dx=c.x-d.sx;d.dy=c.y-d.sy;if(Math.abs(d.dx)+Math.abs(d.dy)>3)d.moved=true;g.setAttribute("transform","translate("+d.dx+","+d.dy+")");if(sol){var nb={x:b0.x+d.dx,y:b0.y+d.dy,w:b0.w,h:b0.h},bd=oth.some(function(q){return hit(nb,q,-8)});g.style.opacity=bd?".45":"1";g.style.filter=bd?"drop-shadow(0 0 4px #dc2626)":""}}
  function up(){document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);S.pe.drag=null;
   if(d.moved){var v=peV(),o=k=="o"?v.plan.objs[i]:v.units[i];o.x=Math.round((o.x+d.dx)/5)*5;o.y=Math.round((o.y+d.dy)/5)*5;peClamp(v)}render()}
  document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)}
