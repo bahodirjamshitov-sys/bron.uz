@@ -1524,7 +1524,7 @@ function sbFetch(path,o){o=o||{};var h={"apikey":SB.key,"Content-Type":"applicat
  return fetch(SB.url+path,{method:o.method||"GET",headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){
   return r.text().then(function(t){var d=null;try{d=t?JSON.parse(t):null}catch(e){}return{ok:r.ok,status:r.status,data:d}})})}
 function sbErr(r){var d=r&&r.data||{},m=String(d.msg||d.error_description||d.message||""),c=d.error_code||d.code||"";
- if(c=="user_already_exists"||/already registered/i.test(m))return"Bu email band. «Kirish» boʻlimidan kiring.";
+ if(c=="user_already_exists"||/already registered/i.test(m))return"Bu email allaqachon roʻyxatdan oʻtgan. «Kirish» orqali kiring, rolni menyudan almashtirasiz.";
  if(c=="invalid_credentials"||/invalid login/i.test(m))return"Email yoki parol notoʻgʻri.";
  if(c=="weak_password"||/at least 6/i.test(m))return"Parol kamida 6 ta belgidan iborat boʻlsin.";
  if(c=="email_not_confirmed"||/not confirmed/i.test(m))return"Email tasdiqlanmagan. Pochtangizni tekshiring.";
@@ -1639,6 +1639,20 @@ if(SB.on){
  var logout1=logout;logout=function(){S.own=[];logout1()};
  sbLoad();sbLoadVenues(true);
  document.addEventListener("visibilitychange",function(){if(!document.hidden&&SB.ses&&!S.onb&&S.view=="home"&&!S.sel&&!S.vsel)sbLoadVenues(true)});
+}
+
+/* --- bitta akkaunt: mijoz ham, xizmat koʻrsatuvchi ham (menyudan almashtiriladi) --- */
+if(SB.on){
+ var drawer1=drawer;
+ drawer=function(u){var h=drawer1(u);if(!h||!SB.ses)return h;var to=S.role=="owner"?"client":"owner",
+  it=mi("🔁",to=="owner"?"Xizmat koʻrsatuvchi rejimiga oʻtish":"Mijoz rejimiga oʻtish","","sbSwitch('"+to+"')",false),
+  k='<button class="x" onclick="menu(false)">✕</button></div>';return h.replace(k,k+it)};
+ function sbSwitch(to){if(!SB.ses)return;S.menu=false;
+  sbToken().then(function(tok){if(!tok)throw 0;return sbFetch("/rest/v1/profiles?id=eq."+SB.ses.uid,{method:"PATCH",tok:tok,prefer:"return=minimal",body:{role:to}})}).then(function(r){
+   if(!r.ok){S.msg="⚠️ Rolni almashtirib boʻlmadi. Keyinroq urinib koʻring.";return render()}
+   SB.ses.prof=Object.assign({},SB.ses.prof,{role:to});sbSave(SB.ses);setRole(to);
+   if(to=="owner"){S.view="mine";S.msg="🏪 Xizmat koʻrsatuvchi rejimi. Joyingizni «＋ Yana joy qoʻshish» orqali qoʻshing."}else S.msg="👤 Mijoz rejimi.";render()},
+   function(){S.msg="⚠️ Internet yoʻq yoki sessiya tugagan. Qayta kiring.";render()})}
 }
 
 function rt(i,s){S.B[i].rated=1;S.msg="Bahoingiz uchun rahmat: "+s+"★";render()}
