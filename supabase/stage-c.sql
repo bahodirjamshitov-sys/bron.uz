@@ -57,3 +57,10 @@ language sql stable security definer set search_path=public as $$
 $$;
 revoke all on function public.busy_public() from public;
 grant execute on function public.busy_public() to authenticated;
+
+-- 3-bosqich (davomi): ovqat buyurtmalari
+alter table public.records drop constraint if exists records_coll_check;
+alter table public.records add constraint records_coll_check check (coll in ('B','R','OB','VO','BO'));
+drop policy if exists rec_ins on public.records;
+create policy rec_ins on public.records for insert to authenticated
+  with check ((client_id=auth.uid() and coll in ('B','R','BO')) or public.owns_venue(venue_id));
