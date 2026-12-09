@@ -1896,17 +1896,17 @@ if(SB.on){
 /* --- 3-bosqich: bronlar bazada (zona B, restoran/sauna R, egasi blokirovkalari OB/VO); ~4 soniyada yangilanadi --- */
 if(SB.on){
  SB.rec={};SB.xb=[];SB.seen=null;SB.busyP=false;SB.pulling=false;SB.pushing=false;
- var RC=["B","R","OB","VO"];
- function rList(c){return c=="B"?S.B:c=="R"?S.R:c=="OB"?S.OB:S.VO}
- function rVid(o,c){return c=="B"||c=="OB"?o.zid:o.vid}
+ var RC=["B","R","OB","VO","BO"];
+ function rList(c){return c=="B"?S.B:c=="R"?S.R:c=="OB"?S.OB:c=="BO"?S.BO:S.VO}
+ function rVid(o,c){return c=="B"||c=="OB"?o.zid:c=="BO"?o.iid:o.vid}
  function rVen(o,c){var id=rVid(o,c),it=Z.concat(V).filter(function(x){return x.id==id})[0];return it&&it.db?it:null}
  function rJ(o){return JSON.stringify(o,function(k,v){return(this===o&&(k=="id"||k=="db"))?undefined:v})}
  function rM(o,b,u){Object.defineProperty(o,"_b",{value:b,writable:true,configurable:true,enumerable:false});Object.defineProperty(o,"_u",{value:u,writable:true,configurable:true,enumerable:false});if(!o._f)Object.defineProperty(o,"_f",{value:0,writable:true,configurable:true,enumerable:false})}
- function rT(o,c,it){var s=o.start,e;
+ function rT(o,c,it){if(c=="BO"){var t=o.t||0;return[t,t]}var s=o.start,e;
   if(c=="B"||c=="OB")e=s+(effH(o.hr)+(o.bonus||0))*36e5;
   else{var bf=it&&it.kind=="sauna"?CLEAN:0;e=c=="VO"?o.end+bf:s+(o.hr||1)*36e5+bf}
   if(!isFinite(s)||!isFinite(e))return null;return[s,e]}
- function rK(o,c){return c=="B"||c=="OB"?(o.ix||[]).map(String):[String(o.unit)]}
+ function rK(o,c){if(c=="BO")return[];return c=="B"||c=="OB"?(o.ix||[]).map(String):[String(o.unit)]}
  function rOwns(id){return S.own.some(function(m){return m.id==id})}
  function rCu(a,b){var r=(a||[]).slice(),m={};r.forEach(function(x){var k=x.f+"|"+x.t;m[k]=(m[k]||0)+1});(b||[]).forEach(function(x){var k=x.f+"|"+x.t;if(m[k])m[k]--;else r.push(x)});return r}
  /* 3 tomonlama birlashtirish: mahalliy oʻzgargan maydon gʻolib, qolganini serverdan olamiz */
@@ -1932,12 +1932,13 @@ if(SB.on){
       if(!o){o=JSON.parse(JSON.stringify(d));o.db=row.id;o.id=1000000+row.id;rM(o,rJ(o),row.updated_at);SB.rec[row.id]=o;lst.unshift(o);ch++;
        if(!first&&!seen[row.id]&&S.role=="owner"&&row.client_id&&row.client_id!=uid){
         var tx="Yangi bron: "+(o.cn||"Mijoz")+" · "+(o.what||"")+" · "+(o.d||"")+" "+(o.tm||"")+" · "+(o.hr||"")+" soat";
-        if(c=="B")S.nt.unshift({zid:o.zid,r:0,t:tx});else if(c=="R")S.VN.unshift({vid:o.vid,r:0,t:tx})}}
+        if(c=="BO"){var bt="🛎 Yangi buyurtma ("+(o.label||"")+"): "+boText(o)+" · "+fmt(o.total||0);if(o.k=="z")S.nt.unshift({zid:o.iid,r:0,t:bt});else S.VN.unshift({vid:o.iid,r:0,t:bt})}
+        else if(c=="B")S.nt.unshift({zid:o.zid,r:0,t:tx});else if(c=="R")S.VN.unshift({vid:o.vid,r:0,t:tx})}}
       else if(row.updated_at!=o._u){var before=rJ(o),rem=JSON.parse(JSON.stringify(d)),oldSt=o.st;
        rMerge(o,o._b,rem);rM(o,rJ(Object.assign({},rem,{id:o.id,db:o.db})),row.updated_at);
-       if(rJ(o)!=before){ch++;if(S.role=="client"&&oldSt&&o.st&&o.st!=oldSt&&(c=="B"||c=="R"))S.cn.unshift("🔔 "+(o.n||"")+": "+o.st)}}
+       if(rJ(o)!=before){ch++;if(S.role=="client"&&oldSt&&o.st&&o.st!=oldSt){if(c=="BO")S.cn.unshift("🛎 Buyurtma ("+(o.label||"")+"): "+o.st);else if(c=="B"||c=="R")S.cn.unshift("🔔 "+(o.n||"")+": "+o.st)}}}
       seen[row.id]=1});
-     Object.keys(SB.rec).forEach(function(k){if(!present[k]){var o=SB.rec[k];if(o._b==rJ(o)){["B","R","OB","VO"].forEach(function(c){var l=rList(c),ix=l.indexOf(o);if(ix>=0)l.splice(ix,1)});delete SB.rec[k];ch++}}});
+     Object.keys(SB.rec).forEach(function(k){if(!present[k]){var o=SB.rec[k];if(o._b==rJ(o)){RC.forEach(function(c){var l=rList(c),ix=l.indexOf(o);if(ix>=0)l.splice(ix,1)});delete SB.rec[k];ch++}}});
      if(ch||SB.pend){if(rBusy()){SB.pend=true}else{SB.pend=false;render()}}})
   }).catch(function(){}).then(function(){SB.pulling=false})}
  function rPush(){if(SB.pushing||!SB.ses||S.onb)return;SB.pushing=true;
@@ -1945,7 +1946,7 @@ if(SB.on){
    RC.forEach(function(c){var lst=rList(c);
     /* roʻyxatdan olib tashlangan yozuvlar (tahrir paytida) */
     Object.keys(SB.rec).forEach(function(k){var o=SB.rec[k];if(o.__c!==undefined)return;
-     if(lst.indexOf(o)>=0)return;if(["B","R","OB","VO"].some(function(x){return rList(x).indexOf(o)>=0}))return;
+     if(lst.indexOf(o)>=0)return;if(RC.some(function(x){return rList(x).indexOf(o)>=0}))return;
      /* oʻrniga id si bir xil yangi obyekt qoʻyilganmi (guruh tahriri) */
      var rep=lst.filter(function(x){return !x.db&&x.id==o.id})[0];
      if(rep){rep.db=o.db;rM(rep,o._b,o._u);SB.rec[k]=rep;return}
@@ -1953,17 +1954,18 @@ if(SB.on){
      jobs.push(sbFetch("/rest/v1/records?id=eq."+o.db,{method:"DELETE",tok:tok,prefer:"return=minimal"}).then(function(r){if(r.ok||r.status==404)delete SB.rec[k]}))});
     lst.forEach(function(o){var it=rVen(o,c);if(!it)return;
      if(!o.db){if(o._f>=5)return;var tm=rT(o,c,it);if(!tm)return;
+      if(c=="BO"&&rList(o.k=="z"?"B":"R").some(function(x){return !x.db&&x.id==o.ref}))return;
       if(c=="R"&&typeof o.grp=="number")o.grp="g"+uid.slice(0,6)+"_"+o.grp;
       if(S.role=="client"){o.cn=S.nm;o.cp=S.ph}
-      var row={coll:c,venue_id:it.db,client_id:(c=="B"||c=="R")&&S.role!="owner"?uid:null,data:JSON.parse(rJ(o)),start_at:new Date(tm[0]).toISOString(),end_at:new Date(tm[1]).toISOString(),keys:rK(o,c),active:(c=="OB"||c=="VO")?true:act(o)};
+      var row={coll:c,venue_id:it.db,client_id:(c=="B"||c=="R"||c=="BO")&&S.role!="owner"?uid:null,data:JSON.parse(rJ(o)),start_at:new Date(tm[0]).toISOString(),end_at:new Date(tm[1]).toISOString(),keys:rK(o,c),active:(c=="B"||c=="R")?act(o):true};
       if(!o._b)rM(o,"",""); o._f=(o._f||0);
       jobs.push(sbFetch("/rest/v1/records",{method:"POST",tok:tok,prefer:"return=representation",body:row}).then(function(r){
-       if(r.ok&&r.data&&r.data[0]){var x=r.data[0];o.db=x.id;o.id=1000000+x.id;rM(o,rJ(o),x.updated_at);SB.rec[x.id]=o;SB.seen=SB.seen||{};SB.seen[x.id]=1;return}
+       if(r.ok&&r.data&&r.data[0]){var x=r.data[0],oid=o.id;o.db=x.id;o.id=1000000+x.id;if(c=="B"||c=="R")S.BO.forEach(function(q){if(q.ref==oid&&q.k==(c=="B"?"z":"r")&&q.iid==rVid(o,c))q.ref=o.id});rM(o,rJ(o),x.updated_at);SB.rec[x.id]=o;SB.seen=SB.seen||{};SB.seen[x.id]=1;return}
        var m=JSON.stringify(r.data||"");
        if(/BAND/.test(m)){var ix=lst.indexOf(o);if(ix>=0)lst.splice(ix,1);if(c=="B"||c=="R")S.msg="⚠️ Afsuski, bu joy siz bron qilgunizcha band boʻlib qoldi. Boshqa joy yoki vaqt tanlang.";else S.msg="⚠️ Bu vaqtda joy allaqachon band.";SB.fl=1}
        else o._f++}))}
      else if(SB.rec[o.db]===o&&o._b!=rJ(o)){var tm2=rT(o,c,it);if(!tm2)return;var js=rJ(o),
-      body={data:JSON.parse(js),start_at:new Date(tm2[0]).toISOString(),end_at:new Date(tm2[1]).toISOString(),keys:rK(o,c),active:(c=="OB"||c=="VO")?true:act(o)};
+      body={data:JSON.parse(js),start_at:new Date(tm2[0]).toISOString(),end_at:new Date(tm2[1]).toISOString(),keys:rK(o,c),active:(c=="B"||c=="R")?act(o):true};
       jobs.push(sbFetch("/rest/v1/records?id=eq."+o.db+"&updated_at=eq."+encodeURIComponent(o._u),{method:"PATCH",tok:tok,prefer:"return=representation",body:body}).then(function(r){
        if(r.ok&&Array.isArray(r.data)&&r.data[0]){o._b=js;o._u=r.data[0].updated_at}
        else if(r.ok&&Array.isArray(r.data)&&!r.data.length){o._u=""}
