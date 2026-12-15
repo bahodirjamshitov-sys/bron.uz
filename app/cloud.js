@@ -230,3 +230,33 @@ if(SB.on){
   var a=new Date(S.vd+"T"+S.vt).getTime(),e=a+(S.vh||2)*36e5,bf=v.kind=="sauna"?CLEAN:0;if(vBusy(v,uid,a,e))return true;
   return SB.xb.some(function(x){return(x.c=="R"||x.c=="VO")&&x.vid==v.id&&x.keys[0]==String(uid)&&a<x.e&&e+bf>x.a})};
 }
+
+/* --- push bildirishnomalar (telefonga xabar; ilova yopiq boʻlsa ham) --- */
+if(SB.on){
+ var VAPID="BMtheozWJv6RiofFUzRsnv5LDDQHLy_EQft6jmI4JDMINtVYyhedydx3PPDYgZM_SB4O68HiFhvbMZFaeCaNa3o";
+ var iosWeb=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia("(display-mode: standalone)").matches);
+ SB.pushOk=window.isSecureContext&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+ function sbU8(s){var p="=".repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,"+").replace(/_/g,"/"),r=atob(b),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+ function sbB64(buf){var a=new Uint8Array(buf),s="";for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+ function sbPushReg(sub,tok){var j=sub.toJSON?sub.toJSON():{},k=j.keys||{};
+  return sbFetch("/rest/v1/rpc/reg_push",{method:"POST",tok:tok,body:{p_endpoint:sub.endpoint,p_p256dh:k.p256dh||sbB64(sub.getKey("p256dh")),p_auth:k.auth||sbB64(sub.getKey("auth"))}})}
+ function sbPushEnable(){S.menu=false;
+  if(iosWeb){S.msg="📲 iPhone da: Safari → «Ulashish» → «Bosh ekranga qoʻshish». Keyin ilovani bosh ekrandan oching va bildirishnomani yoqing.";return render()}
+  if(!SB.pushOk){S.msg="⚠️ Bu brauzer bildirishnomani qoʻllamaydi.";return render()}
+  Notification.requestPermission().then(function(p){
+   if(p!="granted"){S.msg="🔕 Bildirishnoma ruxsat berilmadi. Brauzer sozlamalaridan yoqishingiz mumkin.";return render()}
+   return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:sbU8(VAPID)})})})
+   .then(function(sub){return sbToken().then(function(tok){return sbPushReg(sub,tok)})}).then(function(r){
+    S.msg=r.ok?"🔔 Bildirishnomalar yoqildi. Yangi bron, buyurtma va xabarlar telefoningizga keladi.":"⚠️ Bildirishnomani saqlab boʻlmadi. Keyinroq urinib koʻring.";render()})
+  }).catch(function(){S.msg="⚠️ Bildirishnomani yoqib boʻlmadi.";render()})}
+ /* kirgan akkauntga qayta bogʻlash (qurilmada akkaunt almashsa) */
+ function sbPushSync(){if(SB.pushDone||!SB.pushOk||!SB.ses||Notification.permission!="granted")return;SB.pushDone=true;
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(!sub)return;return sbToken().then(function(tok){if(tok)return sbPushReg(sub,tok)})}).catch(function(){SB.pushDone=false})}
+ setInterval(sbPushSync,5000);
+ var drawer3=drawer;drawer=function(u){var h=drawer3(u);if(!h||!SB.ses)return h;if(!SB.pushOk&&!iosWeb)return h;
+  var on=SB.pushOk&&Notification.permission=="granted",it=mi("🔔",on?"Bildirishnomalar yoqilgan ✓":"Bildirishnomalarni yoqish","","sbPushEnable()",false),
+  k='<button class="x" onclick="menu(false)">✕</button></div>';return h.replace(k,k+it)};
+ var logout3=logout;logout=function(){var s=SB.ses;SB.pushDone=false;
+  if(s&&SB.pushOk)navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(sub)sbFetch("/rest/v1/rpc/unreg_push",{method:"POST",tok:s.at,body:{p_endpoint:sub.endpoint}})}).catch(function(){});
+  logout3()};
+}
