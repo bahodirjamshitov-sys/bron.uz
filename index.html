@@ -2009,7 +2009,17 @@ if(SB.on){
  setInterval(sbPushSync,5000);
  var drawer3=drawer;drawer=function(u){var h=drawer3(u);if(!h||!SB.ses)return h;if(!SB.pushOk&&!iosWeb)return h;
   var on=SB.pushOk&&Notification.permission=="granted",it=mi("🔔",on?"Bildirishnomalar yoqilgan ✓":"Bildirishnomalarni yoqish","","sbPushEnable()",false),
-  k='<button class="x" onclick="menu(false)">✕</button></div>';return h.replace(k,k+it)};
+  k='<button class="x" onclick="menu(false)">✕</button></div>';
+  if(on)it+=mi("🧪","Bildirishnomani sinash","","sbPushTest()",false);return h.replace(k,k+it)};
+ function sbPushTest(){S.menu=false;var info=[];
+  navigator.serviceWorker.getRegistration().then(function(reg){
+   if(!reg){S.msg="⚠️ Fon xizmati (service worker) yoʻq. Ilovani yoping va qayta oching.";return render()}
+   info.push("xizmat: "+(reg.active?"faol":"faol emas"));
+   return reg.update().catch(function(){}).then(function(){return fetch("sw.js?"+Date.now()).then(function(r){return r.text()})}).then(function(t){
+    info.push(/bron-v4/.test(t)?"yangi versiya":"ESKI versiya");
+    return reg.showNotification("Bron.uz sinov",{body:"Agar buni koʻrsangiz, bildirishnoma ishlaydi ✅",tag:"sinov"}).then(function(){
+     S.msg="🧪 Sinov xabari yuborildi ("+info.join(", ")+"). Ekranda chiqdimi?";render()})})
+  }).catch(function(e){S.msg="⚠️ Sinov xatosi: "+(e&&e.message||e);render()})}
  var logout3=logout;logout=function(){var s=SB.ses;SB.pushDone=false;
   if(s&&SB.pushOk)navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(sub)sbFetch("/rest/v1/rpc/unreg_push",{method:"POST",tok:s.at,body:{p_endpoint:sub.endpoint}})}).catch(function(){});
   logout3()};
