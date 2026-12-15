@@ -41,13 +41,17 @@ Deno.serve(async (req) => {
     webpush.setVapidDetails("mailto:info@bron.uz", Deno.env.get("VAPID_PUBLIC"), Deno.env.get("VAPID_PRIVATE"));
     const { data: v } = await db.from("venues").select("owner_id").eq("id", p.new.venue_id).maybeSingle();
     const msgs = decide(p.op, p.new, p.old, v && v.owner_id);
+    console.log("LOG op=" + p.op + " coll=" + p.new.coll + " ega=" + (v && v.owner_id) + " mijoz=" + p.new.client_id + " xabarlar=" + msgs.length);
     for (const m of msgs) {
       const { data: subs } = await db.from("push_subs").select("endpoint,p256dh,auth").eq("user_id", m.to);
+      console.log("LOG kimga=" + m.to + " obunalar=" + (subs || []).length + " sarlavha=" + m.title);
       for (const s of subs || []) {
         try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          const r = await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
             JSON.stringify({ title: m.title, body: m.body, tag: m.tag }), { TTL: 3600 });
+          console.log("LOG yuborildi status=" + r.statusCode);
         } catch (e) {
+          console.log("LOG XATO status=" + e.statusCode + " " + String(e.body || e.message).slice(0, 300));
           if (e.statusCode === 404 || e.statusCode === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
         }
       }
