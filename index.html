@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -233,6 +233,13 @@ h1,h2,h3,.vn,.ttl h1,.pr{letter-spacing:-.02em}
 .big .ic{width:1em;height:1em;stroke-width:1.1;color:#fff}
 .vk .ic{width:1.1em;height:1.1em;color:var(--ac2)}
 button .ic{vertical-align:-.22em}
+/* iPhone: maydon bosilganda sahifa kattalashib ketmasligi uchun */
+input,select,textarea{font-size:16px!important}
+html{overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip;max-width:100%}
+.w{overflow-x:clip;overflow-wrap:break-word}
+img,svg,video,canvas{max-width:100%}
+select{max-width:none}
 </style></head><body><div class="w" id="app"></div>
 <script>
 var Z=[
