@@ -270,3 +270,16 @@ if(SB.on){
   if(s&&SB.pushOk)navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(sub)sbFetch("/rest/v1/rpc/unreg_push",{method:"POST",tok:s.at,body:{p_endpoint:sub.endpoint}})}).catch(function(){});
   logout3()};
 }
+
+/* --- joy rasmlari: Supabase Storage (venue-photos) --- */
+if(SB.on){
+ PH.save=function(blob,data,cb){if(!SB.ses||!blob)return cb(data);
+  sbToken().then(function(tok){if(!tok)return cb(null,"Sessiya tugagan. Qayta kiring.");
+   var path=SB.ses.uid+"/"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+".jpg";
+   return fetch(SB.url+"/storage/v1/object/venue-photos/"+path,{method:"POST",headers:{"apikey":SB.key,"Authorization":"Bearer "+tok,"Content-Type":"image/jpeg","x-upsert":"false","cache-control":"max-age=31536000"},body:blob}).then(function(r){
+    if(r.ok)cb(SB.url+"/storage/v1/object/public/venue-photos/"+path);
+    else cb(null,"Rasmni yuklab boʻlmadi ("+r.status+"). Rasm uchun SQL (bron-rasm.sql) Supabase da ishga tushirilganini tekshiring.")})
+  }).catch(function(){cb(null,"Internet yoʻq. Qayta urinib koʻring.")})};
+ PH.del=function(url){var m=/\/object\/public\/venue-photos\/(.+)$/.exec(url||"");if(!m||!SB.ses)return;
+  sbToken().then(function(tok){if(tok)fetch(SB.url+"/storage/v1/object/venue-photos/"+m[1],{method:"DELETE",headers:{apikey:SB.key,Authorization:"Bearer "+tok}}).catch(function(){})})};
+}
